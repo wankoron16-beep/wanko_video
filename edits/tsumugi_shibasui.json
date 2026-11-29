@@ -121,5 +121,9 @@
       ]
     }
   ],
-  "mosaic": "tsumugi_shibasui_mosaic.json"
+  "mosaic": "tsumugi_shibasui_mosaic.json",
+  "bgm": {
+    "file": "ほんわかぷっぷー.mp3",
+    "volume": 0.3
+  }
 }
