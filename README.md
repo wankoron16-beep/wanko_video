@@ -1,0 +1,18 @@
+# wanko_video
+
+わんこショート動画の編集スクリプト。
+
+参考にしている型（上部の黒帯タイトル、右側の縦書き明朝テロップ、黒画面での話の転換、ドンと出る一言）で
+1080x1920 の縦動画を書き出します。
+
+## 使い方
+
+1. `edits/` に JSON を作る（`edits/tsumugi_shibasui.json` を見本に）
+   - `source`: 元動画（JSON からの相対パスか絶対パス）
+   - `title`: 上部の黒帯に出す2行タイトル
+   - `segments`: 使う区間（`start`/`end` 秒）か、黒画面カード（`card` と `dur`）
+   - `captions`: 区間の中での秒数で指定。`style` は `vertical`（縦書き・既定）/ `punch`（大きく一言）/ `bottom`
+2. `python3 make_short.py edits/xxx.json`
+
+必要なもの: ffmpeg、Pillow（raqm 対応）。フォントは `fonts/NotoSerifJP-Black.otf`（SIL OFL）。
+BGM は付けず、わんこの声を音量調整して残します。BGM は YouTube ショートのアプリ内で付けるのがおすすめ。
