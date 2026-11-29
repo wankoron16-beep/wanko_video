@@ -18,5 +18,7 @@
 
 - `bgm`: `{"file": "曲.mp3", "volume": 0.3}` で BGM を薄く敷く（最後は自動でフェードアウト）
 
+- `mute_source`: true で動画側の音を消して BGM のみにする
+
 必要なもの: ffmpeg、Pillow（raqm 対応）。フォントは `fonts/NotoSerifJP-Black.otf`（SIL OFL）。
 BGM は付けず、わんこの声を音量調整して残します。BGM は YouTube ショートのアプリ内で付けるのがおすすめ。

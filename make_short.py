@@ -192,10 +192,15 @@ def build(cfg_path):
         bfile = bgm["file"] if os.path.isabs(bgm["file"]) else os.path.join(base, bgm["file"])
         total = sum(s.get("dur", s.get("end", 0) - s.get("start", 0)) for s in cfg["segments"])
         fade = bgm.get("fade_out", 1.5)
-        fc = (f"[0:a]{af}[voice];"
-              f"[1:a]atrim=start={bgm.get('start', 0)},asetpts=PTS-STARTPTS,"
-              f"volume={bgm.get('volume', 0.3)},afade=t=out:st={max(0, total - fade)}:d={fade}[music];"
-              f"[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]")
+        music = (f"[1:a]atrim=start={bgm.get('start', 0)},asetpts=PTS-STARTPTS,"
+                 f"atrim=end={total},")
+        if cfg.get("mute_source"):  # 動画側の音を消して BGM のみ
+            fc = (music + f"loudnorm=I=-16:TP=-1.5:LRA=11,"
+                  f"afade=t=out:st={max(0, total - fade)}:d={fade}[a]")
+        else:
+            fc = (f"[0:a]{af}[voice];" + music +
+                  f"volume={bgm.get('volume', 0.3)},afade=t=out:st={max(0, total - fade)}:d={fade}[music];"
+                  f"[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]")
         run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", bfile,
              "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
              "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
