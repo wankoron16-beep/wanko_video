@@ -3,7 +3,7 @@
 
 使い方: python3 mosaic.py 元動画 キーフレーム.json 出力.mp4
 
-キーフレーム JSON: {"block": 40, "keys": [[秒, x1, y1, x2, y2], ...]}
+キーフレーム JSON: {"style": "mosaic"|"blur", "block": 40, "keys": [[秒, x1, y1, x2, y2], ...]}
 座標は元動画のピクセル。キーの間は直線で補間し、最初より前・最後より後は端の値を使う。
 null を入れた行 ([秒, null]) からはモザイクなし（次のキーまで）。
 """
@@ -14,6 +14,9 @@ src, keyfile, out = sys.argv[1:4]
 cfg = json.load(open(keyfile, encoding="utf-8"))
 keys = sorted(cfg["keys"], key=lambda k: k[0])
 block = cfg.get("block", 40)
+style = cfg.get("style", "mosaic")  # "mosaic" または "blur"
+strength = cfg.get("blur", 60)       # ぼかしの強さ（ピクセル）
+feather = cfg.get("feather", 30)     # 境目をなじませる幅
 
 def box_at(t):
     if t <= keys[0][0]:
@@ -47,10 +50,26 @@ while True:
         x1, y1 = max(0, x1), max(0, y1)
         x2, y2 = min(w, x2), min(h, y2)
         if x2 > x1 and y2 > y1:
-            roi = f[y1:y2, x1:x2]
-            small = cv2.resize(roi, (max(1, (x2 - x1) // block), max(1, (y2 - y1) // block)),
-                               interpolation=cv2.INTER_AREA)
-            f[y1:y2, x1:x2] = cv2.resize(small, (x2 - x1, y2 - y1), interpolation=cv2.INTER_NEAREST)
+            if style == "blur":  # すりガラス風の強いぼかし。境目もふんわりさせる
+                pad = feather
+                X1, Y1 = max(0, x1 - pad), max(0, y1 - pad)
+                X2, Y2 = min(w, x2 + pad), min(h, y2 + pad)
+                roi = f[Y1:Y2, X1:X2]
+                small = cv2.resize(roi, None, fx=0.125, fy=0.125, interpolation=cv2.INTER_AREA)
+                small = cv2.GaussianBlur(small, (0, 0), strength / 8)
+                blurred = cv2.resize(small, (X2 - X1, Y2 - Y1), interpolation=cv2.INTER_LINEAR)
+                mask = np.zeros((Y2 - Y1, X2 - X1), np.float32)
+                mask[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1] = 1.0
+                if pad:
+                    mask = cv2.GaussianBlur(mask, (0, 0), pad / 2)
+                    mask[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1] = 1.0  # 中は必ず完全にぼかす
+                m = mask[..., None]
+                f[Y1:Y2, X1:X2] = (blurred * m + roi * (1 - m)).astype(np.uint8)
+            else:
+                roi = f[y1:y2, x1:x2]
+                small = cv2.resize(roi, (max(1, (x2 - x1) // block), max(1, (y2 - y1) // block)),
+                                   interpolation=cv2.INTER_AREA)
+                f[y1:y2, x1:x2] = cv2.resize(small, (x2 - x1, y2 - y1), interpolation=cv2.INTER_NEAREST)
     enc.stdin.write(f.tobytes())
     i += 1
 enc.stdin.close()
