@@ -135,7 +135,7 @@ def build(cfg_path):
         seg_dur = seg.get("dur", seg.get("end", 0) - seg.get("start", 0))
         for ev in ([seg] if seg.get("se") else []) + [c for c in caps if c.get("se")]:
             sfx.append((offset + ev.get("se_at", ev.get("start", 0) if ev is not seg else 0),
-                        ev["se"], ev.get("se_volume", 1.0)))
+                        ev["se"], ev.get("se_volume", 1.0), ev.get("se_dur")))
         offset += seg_dur
         inputs, filters = [], []
         if "card" in seg:  # 黒画面に縦書き
@@ -216,11 +216,12 @@ def build(cfg_path):
                       f"afade=t=out:st={max(0, total - fade)}:d={fade}[music]")
         mix.append("[music]")
         k += 1
-    for j, (t, f, v) in enumerate(sfx):  # 効果音
+    for j, (t, f, v, sd) in enumerate(sfx):  # 効果音（se_dur 指定時はその長さで切ってフェード）
         f = f if os.path.isabs(f) else os.path.join(base, cfg.get("se_dir", ""), f)
         ins += ["-i", f]
         ms = int(round(t * 1000))
-        chains.append(f"[{k}:a]aresample=48000,volume={v * cfg.get('se_volume', 1.0)},"
+        cut = f"atrim=end={sd},afade=t=out:st={max(0, sd - 0.4)}:d=0.4," if sd else ""
+        chains.append(f"[{k}:a]aresample=48000,{cut}volume={v * cfg.get('se_volume', 1.0)},"
                       f"adelay={ms}|{ms}[se{j}]")
         mix.append(f"[se{j}]")
         k += 1

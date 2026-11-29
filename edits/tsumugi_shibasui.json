@@ -32,7 +32,8 @@
           "style": "punch",
           "start": 1.0,
           "end": 2.2,
-          "se": "ビシッとツッコミ1.mp3"
+          "se": "Onoma-Fired_Up01/Onoma-Fired_Up01-2(Short).mp3",
+          "se_dur": 2.4
         },
         {
           "text": "笑ってませんよ？",
@@ -134,8 +135,7 @@
         {
           "text": "…まあ\n嫌いじゃないけど",
           "start": 3.5,
-          "end": 4.8,
-          "se": "キラッ1.mp3"
+          "end": 4.8
         }
       ]
     }
