@@ -14,5 +14,7 @@
    - `captions`: 区間の中での秒数で指定。`style` は `vertical`（縦書き・既定）/ `punch`（大きく一言）/ `bottom`
 2. `python3 make_short.py edits/xxx.json`
 
+- `mosaic`: 人の顔などにモザイクをかける場合のキーフレーム JSON（`mosaic.py` 参照）
+
 必要なもの: ffmpeg、Pillow（raqm 対応）。フォントは `fonts/NotoSerifJP-Black.otf`（SIL OFL）。
 BGM は付けず、わんこの声を音量調整して残します。BGM は YouTube ショートのアプリ内で付けるのがおすすめ。

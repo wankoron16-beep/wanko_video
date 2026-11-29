@@ -116,6 +116,14 @@ def build(cfg_path):
     out = os.path.join(base, cfg["output"]) if not os.path.isabs(cfg["output"]) else cfg["output"]
     tmp = tempfile.mkdtemp(prefix="short_")
 
+    source = cfg["source"] if os.path.isabs(cfg["source"]) else os.path.join(base, cfg["source"])
+    if cfg.get("mosaic"):  # 人の顔などにモザイク（mosaic.py のキーフレーム JSON）
+        keyfile = os.path.join(base, cfg["mosaic"])
+        mosaicked = os.path.join(tmp, "source_mosaic.mp4")
+        run([sys.executable, os.path.join(HERE, "mosaic.py"), source, keyfile, mosaicked])
+        source = mosaicked
+    cfg["source"] = source
+
     title = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw_title(title, cfg["title"], band, fnt_path)
     title_png = os.path.join(tmp, "title.png")
