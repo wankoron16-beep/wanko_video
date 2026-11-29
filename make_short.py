@@ -129,9 +129,14 @@ def build(cfg_path):
     title_png = os.path.join(tmp, "title.png")
     title.save(title_png)
 
-    parts = []
+    parts, sfx, offset = [], [], 0.0
     for i, seg in enumerate(cfg["segments"]):
         caps = seg.get("captions", [])
+        seg_dur = seg.get("dur", seg.get("end", 0) - seg.get("start", 0))
+        for ev in ([seg] if seg.get("se") else []) + [c for c in caps if c.get("se")]:
+            sfx.append((offset + ev.get("se_at", ev.get("start", 0) if ev is not seg else 0),
+                        ev["se"], ev.get("se_volume", 1.0)))
+        offset += seg_dur
         inputs, filters = [], []
         if "card" in seg:  # 黒画面に縦書き
             dur = seg["dur"]
@@ -147,9 +152,17 @@ def build(cfg_path):
             dur = seg["end"] - seg["start"]
             inputs += ["-ss", str(seg["start"]), "-t", str(dur), "-i", src]
             zoom = seg.get("zoom", 1.0)
+            fit = (f"scale={int(W*zoom)}:{int(H*zoom)}:force_original_aspect_ratio=increase,"
+                   f"crop={W}:{H},setsar=1,fps={FPS}")
+            pz = seg.get("punch_zoom")  # 指定区間だけ寄りの画にパッと切り替える
+            if pz:
+                x, y, w, h = pz["crop"]
+                filters.append(
+                    f"[0:v]split[s0][s1];[s0]{fit}[f0];[s1]crop={w}:{h}:{x}:{y},{fit}[z];"
+                    f"[f0][z]overlay=0:0:enable='between(t,{pz['start']},{pz['end']})'[f]")
+            else:
+                filters.append(f"[0:v]{fit}[f]")
             filters.append(
-                f"[0:v]scale={int(W*zoom)}:{int(H*zoom)}:force_original_aspect_ratio=increase,"
-                f"crop={W}:{H},setsar=1,fps={FPS}[f];"
                 f"color=black:s={W}x{H}:r={FPS}:d={dur}[bg];"
                 f"[bg][f]overlay=0:{band}:shortest=1[v0]")
             audio = "0:a"
@@ -185,25 +198,38 @@ def build(cfg_path):
         fh.writelines(f"file '{p}'\n" for p in parts)
     af = cfg.get("audio_filter", "loudnorm=I=-16:TP=-1.5:LRA=11")
     bgm = cfg.get("bgm")
-    if not bgm:
-        run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
-             "-c:v", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
-    else:  # わんこの声の下に BGM を薄く敷き、最後はフェードアウト
+    total = offset
+    ins = ["-f", "concat", "-safe", "0", "-i", lst]
+    chains, mix = [], []
+    if not cfg.get("mute_source"):
+        chains.append(f"[0:a]{af}[voice]")
+        mix.append("[voice]")
+    k = 1
+    if bgm:  # BGM を敷き、最後はフェードアウト
         bfile = bgm["file"] if os.path.isabs(bgm["file"]) else os.path.join(base, bgm["file"])
-        total = sum(s.get("dur", s.get("end", 0) - s.get("start", 0)) for s in cfg["segments"])
+        ins += ["-i", bfile]
         fade = bgm.get("fade_out", 1.5)
-        music = (f"[1:a]atrim=start={bgm.get('start', 0)},asetpts=PTS-STARTPTS,"
-                 f"atrim=end={total},")
-        if cfg.get("mute_source"):  # 動画側の音を消して BGM のみ
-            fc = (music + f"loudnorm=I=-16:TP=-1.5:LRA=11,"
-                  f"afade=t=out:st={max(0, total - fade)}:d={fade}[a]")
-        else:
-            fc = (f"[0:a]{af}[voice];" + music +
-                  f"volume={bgm.get('volume', 0.3)},afade=t=out:st={max(0, total - fade)}:d={fade}[music];"
-                  f"[voice][music]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]")
-        run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", bfile,
-             "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
-             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
+        vol = bgm.get("volume", 0.6 if cfg.get("mute_source") else 0.3)
+        norm = "loudnorm=I=-18:TP=-2:LRA=11," if cfg.get("mute_source") else ""
+        chains.append(f"[{k}:a]atrim=start={bgm.get('start', 0)},asetpts=PTS-STARTPTS,"
+                      f"atrim=end={total},{norm}volume={vol},"
+                      f"afade=t=out:st={max(0, total - fade)}:d={fade}[music]")
+        mix.append("[music]")
+        k += 1
+    for j, (t, f, v) in enumerate(sfx):  # 効果音
+        f = f if os.path.isabs(f) else os.path.join(base, cfg.get("se_dir", ""), f)
+        ins += ["-i", f]
+        ms = int(round(t * 1000))
+        chains.append(f"[{k}:a]aresample=48000,volume={v * cfg.get('se_volume', 1.0)},"
+                      f"adelay={ms}|{ms}[se{j}]")
+        mix.append(f"[se{j}]")
+        k += 1
+    if not mix:
+        chains.append("anullsrc=r=48000:cl=stereo[x]"); mix.append("[x]")
+    fc = ";".join(chains) + ";" + "".join(mix) + \
+        f"amix=inputs={len(mix)}:duration=longest:normalize=0,atrim=end={total},alimiter=limit=0.89[a]"
+    run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", fc, "-map", "0:v", "-map", "[a]",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out])
     print("書き出し完了:", out)
 
 

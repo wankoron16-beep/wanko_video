@@ -20,5 +20,8 @@
 
 - `mute_source`: true で動画側の音を消して BGM のみにする
 
+- `punch_zoom`: 区間の中で一瞬寄りの画にする（`{"start","end","crop":[x,y,w,h]}`）
+- 効果音: テロップや黒画面カードに `"se": "ファイル名"`（`se_dir` のフォルダから）
+
 必要なもの: ffmpeg、Pillow（raqm 対応）。フォントは `fonts/NotoSerifJP-Black.otf`（SIL OFL）。
 BGM は付けず、わんこの声を音量調整して残します。BGM は YouTube ショートのアプリ内で付けるのがおすすめ。

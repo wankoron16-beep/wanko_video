@@ -31,18 +31,30 @@
           "text": "ピキッ",
           "style": "punch",
           "start": 1.0,
-          "end": 2.2
+          "end": 2.2,
+          "se": "ビシッとツッコミ1.mp3"
         },
         {
           "text": "笑ってませんよ？",
           "start": 2.3,
           "end": 4.5
         }
-      ]
+      ],
+      "punch_zoom": {
+        "start": 1.0,
+        "end": 2.2,
+        "crop": [
+          0,
+          150,
+          720,
+          1280
+        ]
+      }
     },
     {
       "card": "それでも\n吸うのをやめない飼い主",
-      "dur": 1.6
+      "dur": 1.6,
+      "se": "場面切り替え_フッ_風_その２.mp3"
     },
     {
       "start": 14.5,
@@ -52,7 +64,8 @@
           "text": "シャー！！",
           "style": "punch",
           "start": 0.9,
-          "end": 1.9
+          "end": 1.9,
+          "se": "噛みつく.mp3"
         }
       ]
     },
@@ -65,7 +78,9 @@
           "style": "punch",
           "size": 240,
           "start": 0.4,
-          "end": 1.6
+          "end": 1.6,
+          "se": "和太鼓でドン.mp3",
+          "se_volume": 0.8
         },
         {
           "text": "まだ吸う…？",
@@ -93,7 +108,8 @@
           "style": "punch",
           "size": 240,
           "start": 1.8,
-          "end": 3.5
+          "end": 3.5,
+          "se": "間抜け1.mp3"
         }
       ]
     },
@@ -111,12 +127,15 @@
           "style": "punch",
           "size": 170,
           "start": 2.0,
-          "end": 3.4
+          "end": 3.4,
+          "se": "ドーン.mp3",
+          "se_volume": 0.8
         },
         {
           "text": "…まあ\n嫌いじゃないけど",
           "start": 3.5,
-          "end": 4.8
+          "end": 4.8,
+          "se": "キラッ1.mp3"
         }
       ]
     }
@@ -124,8 +143,8 @@
   "mosaic": "tsumugi_shibasui_mosaic.json",
   "bgm": {
     "file": "ほんわかぷっぷー.mp3",
-    "volume": 0.3,
     "start": 0.5
   },
-  "mute_source": true
+  "mute_source": true,
+  "se_dir": "効果音"
 }
